@@ -1,0 +1,25 @@
+my-transfer-app/
+├── cmd/web/
+│   └── main.go           # 程序入口
+├── internal/
+│   ├── config/
+│   │   └── config.go     # 配置管理 (暂不使用，但保留结构)
+│   ├── database/
+│   │   └── database.go   # 数据库初始化
+│   ├── handlers/
+│   │   └── handlers.go   # HTTP 请求处理器
+│   ├── hub/
+│   │   ├── hub.go        # WebSocket 中心，管理所有连接
+│   │   └── client.go     # WebSocket 客户端连接的封装
+│   ├── models/
+│   │   └── models.go     # GORM 数据模型
+│   └── router/
+│       └── router.go     # 路由设置
+├── static/                 # 前端静态文件
+│   ├── css/style.css
+│   ├── js/app.js
+│   └── index.html
+├── uploads/                # 用户上传的文件
+├── go.mod
+├── go.sum
+└── .gitignore              # 忽略不必要的文件

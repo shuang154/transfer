@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的中转站</title>
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+    <div id="auth-container">
+        <div class="form-container" id="login-form">
+            <h2>登录</h2>
+            <input type="text" id="login-username" placeholder="用户名" required>
+            <input type="password" id="login-password" placeholder="密码" required>
+            <button id="login-btn">登录</button>
+            <p>没有账号？ <a href="#" id="show-register">立即注册</a></p>
+        </div>
+        <div class="form-container" id="register-form" style="display: none;">
+            <h2>注册</h2>
+            <input type="text" id="register-username" placeholder="用户名" required>
+            <input type="password" id="register-password" placeholder="密码" required>
+            <button id="register-btn">注册</button>
+            <p>已有账号？ <a href="#" id="show-login">立即登录</a></p>
+        </div>
+    </div>
+
+    <div id="main-container" style="display: none;">
+        <header>
+            <h1>中转站</h1>
+            <div>
+                <span id="username-display"></span>
+                <button id="logout-btn">登出</button>
+            </div>
+        </header>
+
+        <div class="panel">
+            <div class="box text-box">
+                <textarea id="text-input" placeholder="在此处粘贴或输入文本..."></textarea>
+                <div class="controls">
+                    <button id="text-prev-btn">◀</button>
+                    <button id="copy-btn">复制</button>
+                    <button id="clear-btn">清空</button>
+                    <button id="text-next-btn">▶</button>
+                </div>
+            </div>
+
+            <div class="box file-box">
+                <div id="file-display">点击上传按钮选择文件</div>
+                <div class="controls">
+                    <button id="file-prev-btn">◀</button>
+                    <label for="file-upload-input" class="upload-btn">上传</label>
+                    <input type="file" id="file-upload-input" style="display: none;"/>
+                    <button id="download-btn" disabled>下载</button>
+                    <button id="file-next-btn">▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/app.js"></script>
+</body>
+</html>
