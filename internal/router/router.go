@@ -34,7 +34,8 @@ func New(db *gorm.DB, hub *hub.Hub) *mux.Router {
 	api.HandleFunc("/upload", h.UploadFile).Methods("POST")
 	api.HandleFunc("/user", h.GetCurrentUser).Methods("GET")
 	api.HandleFunc("/history", h.GetHistory).Methods("GET")
-
+	
+	r.HandleFunc("/view/{id:[0-9]+}", h.ViewFile).Methods("GET")
 	r.HandleFunc("/download/{id:[0-9]+}", h.DownloadFile).Methods("GET")
 	r.HandleFunc("/ws", h.ServeWs)
 

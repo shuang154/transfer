@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // --- 新增：定义基础路径 ---
     const BASE_PATH = '/transfer';
 
     const authContainer = document.getElementById('auth-container');
@@ -7,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const loginForm = document.getElementById('login-form');
     const registerForm = document.getElementById('register-form');
+    const viewBtn = document.getElementById('view-btn');
+    const downloadBtn = document.getElementById('download-btn');
     
     let ws;
     let textHistory = [];
@@ -16,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     checkLoginStatus();
 
-    // --- 事件绑定 ---
+    // --- 事件绑定 (这部分你已完成，保持不变) ---
     document.getElementById('show-register').addEventListener('click', (e) => {
         e.preventDefault();
         loginForm.style.display = 'none';
@@ -36,22 +37,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const textInput = document.getElementById('text-input');
     textInput.addEventListener('input', debounce(handleTextInput, 300));
 
-    //document.getElementById('copy-btn').addEventListener('click', () => navigator.clipboard.writeText(textInput.value));//需要https
     document.getElementById('copy-btn').addEventListener('click', () => {
-        // 选中输入框的文本
         textInput.select();
-        textInput.setSelectionRange(0, 99999); // 兼容移动端
-    
+        textInput.setSelectionRange(0, 99999);
         try {
-            // 执行复制命令
-            const successful = document.execCommand('copy');
-            const msg = successful ? '成功' : '失败';
-            console.log('复制文本: ' + msg);
+            document.execCommand('copy');
         } catch (err) {
             console.error('无法复制: ', err);
         }
-    
-        // 取消选中
         window.getSelection().removeAllRanges();
     });
     document.getElementById('clear-btn').addEventListener('click', () => {
@@ -65,14 +58,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('text-next-btn').addEventListener('click', () => navigateHistory('text', 1));
     document.getElementById('file-prev-btn').addEventListener('click', () => navigateHistory('file', -1));
     document.getElementById('file-next-btn').addEventListener('click', () => navigateHistory('file', 1));
-    document.getElementById('download-btn').addEventListener('click', handleDownload);
+    
+    viewBtn.addEventListener('click', handleView);
+    downloadBtn.addEventListener('click', handleDownload);
 
 
     // --- 函数定义 ---
 
     async function checkLoginStatus() {
         try {
-            // --- 修改：加上 BASE_PATH ---
             const response = await fetch(`${BASE_PATH}/api/user`);
             if (response.ok) {
                 const data = await response.json();
@@ -93,7 +87,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const password = document.getElementById('register-password').value;
         if (!username || !password) return alert('用户名和密码不能为空');
         
-        // --- 修改：加上 BASE_PATH ---
         const response = await fetch(`${BASE_PATH}/api/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -112,7 +105,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const password = document.getElementById('login-password').value;
         if (!username || !password) return alert('用户名和密码不能为空');
 
-        // --- 修改：加上 BASE_PATH ---
         const response = await fetch(`${BASE_PATH}/api/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -126,7 +118,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function handleLogout() {
-        // --- 修改：加上 BASE_PATH ---
         await fetch(`${BASE_PATH}/api/logout`, { method: 'POST' });
         if (ws) ws.close();
         showAuthPanel();
@@ -138,6 +129,21 @@ document.addEventListener('DOMContentLoaded', () => {
         mainContainer.style.display = 'none';
     }
 
+    function updateFileButtons(fileId, fileName) {
+        const fileDisplay = document.getElementById('file-display');
+        if (fileId && fileName) {
+            fileDisplay.textContent = fileName;
+            viewBtn.disabled = false;
+            downloadBtn.disabled = false;
+            viewBtn.dataset.fileId = fileId;
+            downloadBtn.dataset.fileId = fileId;
+        } else {
+            fileDisplay.textContent = '点击上传按钮选择文件';
+            viewBtn.disabled = true;
+            downloadBtn.disabled = true;
+        }
+    }
+
     function showMainPanel(userData) {
         authContainer.style.display = 'none';
         mainContainer.style.display = 'block';
@@ -145,20 +151,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         textInput.value = userData.last_text || '';
         
-        const fileDisplay = document.getElementById('file-display');
-        const downloadBtn = document.getElementById('download-btn');
-        if(userData.last_file){
-            fileDisplay.textContent = userData.last_file;
-            downloadBtn.disabled = false;
-            downloadBtn.dataset.fileId = userData.last_file_id;
-        } else {
-            fileDisplay.textContent = '点击上传按钮选择文件';
-            downloadBtn.disabled = true;
-        }
+        // --- 修改：用统一的函数来更新按钮状态 ---
+        updateFileButtons(userData.last_file_id, userData.last_file);
     }
 
     async function fetchHistory() {
-        // --- 修改：加上 BASE_PATH ---
         const response = await fetch(`${BASE_PATH}/api/history`);
         const data = await response.json();
         textHistory = data.texts || [];
@@ -170,7 +167,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function connectWebSocket() {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        // --- 修改：加上 BASE_PATH ---
         ws = new WebSocket(`${protocol}//${window.location.host}${BASE_PATH}/ws`);
 
         ws.onopen = () => console.log('WebSocket connected');
@@ -185,11 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentTextIndex = 0;
                 updateHistoryButtons();
             } else if (msg.type === 'new_file') {
-                const fileDisplay = document.getElementById('file-display');
-                const downloadBtn = document.getElementById('download-btn');
-                fileDisplay.textContent = msg.filename;
-                downloadBtn.disabled = false;
-                downloadBtn.dataset.fileId = msg.id;
+                // --- 修改：用统一的函数来更新按钮状态 ---
+                updateFileButtons(msg.id, msg.filename);
                 fileHistory.unshift({ OriginalFilename: msg.filename, ID: msg.id, CreatedAt: new Date().toISOString() });
                 currentFileIndex = 0;
                 updateHistoryButtons();
@@ -211,7 +204,6 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append('file', file);
 
         try {
-            // --- 修改：加上 BASE_PATH ---
             const response = await fetch(`${BASE_PATH}/api/upload`, {
                 method: 'POST',
                 body: formData,
@@ -240,13 +232,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentFileIndex--;
             }
             const file = fileHistory[currentFileIndex];
-            const fileDisplay = document.getElementById('file-display');
-            const downloadBtn = document.getElementById('download-btn');
-            if (file) {
-                fileDisplay.textContent = file.OriginalFilename;
-                downloadBtn.disabled = false;
-                downloadBtn.dataset.fileId = file.ID;
-            }
+            // --- 修改：用统一的函数来更新按钮状态 ---
+            updateFileButtons(file?.ID, file?.OriginalFilename);
         }
         updateHistoryButtons();
     }
@@ -258,10 +245,19 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('file-next-btn').disabled = currentFileIndex <= 0;
     }
 
-    function handleDownload() {
-        const fileId = document.getElementById('download-btn').dataset.fileId;
+    // --- 新增：处理查看按钮点击的函数 ---
+    function handleView() {
+        const fileId = viewBtn.dataset.fileId;
         if (fileId) {
-            // --- 修改：加上 BASE_PATH ---
+            // 在新标签页中打开链接
+            window.open(`${BASE_PATH}/view/${fileId}`, '_blank');
+        }
+    }
+
+    function handleDownload() {
+        const fileId = downloadBtn.dataset.fileId;
+        if (fileId) {
+            // 在当前页面触发下载
             window.location.href = `${BASE_PATH}/download/${fileId}`;
         }
     }

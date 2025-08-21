@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
-	"log"
+	"fmt"
 	"io"
 	"net/http"
 	"os" 
@@ -221,46 +221,52 @@ func (h *Handlers) UploadFile(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(newFile)
 }
 
-// DownloadFile 处理文件下载 (调试版本)
+func (h *Handlers) ViewFile(w http.ResponseWriter, r *http.Request) {
+	userID, ok := session.GetUserIDBySession(r)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	vars := mux.Vars(r)
+	fileID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid file ID", http.StatusBadRequest)
+		return
+	}
+
+	var fileClip models.FileClip
+	if err := h.db.Where("id = ? AND user_id = ?", fileID, userID).First(&fileClip).Error; err != nil {
+		http.Error(w, "File not found or access denied", http.StatusNotFound)
+		return
+	}
+	
+	http.ServeFile(w, r, fileClip.StoragePath)
+}
+
+// DownloadFile 处理文件下载请求，强制浏览器下载
 func (h *Handlers) DownloadFile(w http.ResponseWriter, r *http.Request) {
-    log.Println("--- DownloadFile handler started ---")
+	userID, ok := session.GetUserIDBySession(r)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
-    userID, ok := session.GetUserIDBySession(r)
-    if !ok {
-        log.Println("Error: Could not get user ID from session.")
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
-        return
-    }
-    log.Printf("Authenticated as User ID: %d", userID)
+	vars := mux.Vars(r)
+	fileID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid file ID", http.StatusBadRequest)
+		return
+	}
 
-    vars := mux.Vars(r)
-    fileID, err := strconv.Atoi(vars["id"])
-    if err != nil {
-        log.Printf("Error: Invalid file ID in URL: %s", vars["id"])
-        http.Error(w, "Invalid file ID", http.StatusBadRequest)
-        return
-    }
-    log.Printf("Attempting to download File ID: %d", fileID)
+	var fileClip models.FileClip
+	if err := h.db.Where("id = ? AND user_id = ?", fileID, userID).First(&fileClip).Error; err != nil {
+		http.Error(w, "File not found or access denied", http.StatusNotFound)
+		return
+	}
 
-    var fileClip models.FileClip
-    log.Printf("Querying database for file with ID=%d AND user_id=%d", fileID, userID)
+	// 强制下载的关键HTTP头
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileClip.OriginalFilename))
 
-    if err := h.db.Where("id = ? AND user_id = ?", fileID, userID).First(&fileClip).Error; err != nil {
-        log.Printf("Database query failed: %v", err) // <--- 打印出数据库错误
-        http.Error(w, "File not found or access denied", http.StatusNotFound)
-        return
-    }
-
-    log.Printf("SUCCESS: Record found in database: %+v", fileClip)
-    log.Printf("Attempting to serve file from disk path: '%s'", fileClip.StoragePath)
-
-    // 在服务文件之前，我们先检查一下文件是否存在
-    if _, err := os.Stat(fileClip.StoragePath); os.IsNotExist(err) {
-         log.Printf("FATAL ERROR: File does not exist on disk at path: %s", fileClip.StoragePath)
-    } else {
-         log.Println("File exists on disk. Proceeding with http.ServeFile.")
-    }
-
-    http.ServeFile(w, r, fileClip.StoragePath)
-    log.Println("--- DownloadFile handler finished ---")
+	http.ServeFile(w, r, fileClip.StoragePath)
 }
